@@ -1,103 +1,87 @@
-# DATA DICTIONARY
-## The Geography of Recognition
+## Processed Analytical Tables (`data/processed/`)
 
-### 1. Overview
+Generated deterministically from `data/raw/` via `src/processing.py`. Snapshot verified against Nobel Prize API v2.1 (`2026-11-27T08:36:46Z`).
 
-This document defines the variables expected to be used in the Nobel Prize analysis.
+### 1. `prizes.parquet` (688 rows, 9 columns)
+One row per Nobel Prize year and category (including unawarded war/intermission years).
 
-The dictionary will be updated as the official API is inspected and the actual dataset is constructed.
+| Column | Type | Key / Nullability | Description |
+| :--- | :--- | :--- | :--- |
+| `prize_id` | `string` | **PK**, non-null | Composite key: `{award_year}_{category_slug}` (e.g., `1901_phy`). |
+| `award_year` | `Int64` | non-null | Year the prize was designated. |
+| `award_decade` | `Int64` | non-null | Floor decade (e.g., `1900`, `1910`). |
+| `category` | `string` | non-null | Prize category (`Chemistry`, `Economic Sciences`, `Literature`, `Peace`, `Physics`, `Physiology or Medicine`). |
+| `is_awarded` | `boolean` | non-null | `True` if at least one laureate was awarded; `False` for unawarded years. |
+| `date_awarded` | `datetime64` | nullable | Exact announcement date (`NaT` if missing or partial). |
+| `prize_amount` | `Int64` | nullable | Nominal prize amount in SEK at award time. |
+| `prize_amount_adjusted` | `Int64` | nullable | Inflation-adjusted prize amount in SEK. |
+| `top_motivation` | `string` | nullable | Shared prize-level motivation (if present). |
 
-Variable names used internally may differ from the original API field names.
+---
 
-### 2. Prize-Level Variables
+### 2. `laureates.parquet` (1,028 rows, 22 columns)
+One row per unique laureate (individual or organization).
 
-| Variable | Description | Expected Type |
-|---|---|---|
-| prize_id | Unique identifier for a Nobel Prize record | String |
-| award_year | Year the prize was awarded | Integer |
-| category | Nobel Prize category | String |
-| prize_motivation | Overall motivation associated with the prize, where available | String |
-| prize_share | Share of the prize awarded to each recipient, where applicable | String |
+| Column | Type | Key / Nullability | Description |
+| :--- | :--- | :--- | :--- |
+| `laureate_id` | `string` | **PK**, non-null | Official Nobel API laureate ID. |
+| `laureate_type` | `string` | non-null | `"individual"` or `"organization"`. |
+| `laureate_name` | `string` | non-null | Full English name (`fullName.en` or `orgName.en`), whitespace-stripped. |
+| `known_name` | `string` | non-null | Common name (`knownName.en`) or organization acronym. |
+| `gender` | `string` | nullable | `"male"` or `"female"` for individuals; strictly `NA` for organizations. |
+| `is_female` | `boolean` | nullable | `True`/`False` for individuals; strictly `NA` for organizations. |
+| `birth_date_raw` | `string` | nullable | Raw API birth date string (preserves partial `YYYY-00-00` values). |
+| `birth_year` | `Int64` | nullable | Extracted 4-digit birth year (preserved even when month/day are `00`). |
+| `birth_date` | `datetime64` | nullable | Parsed exact birth date (`NaT` for partial dates or organizations). |
+| `birth_city` | `string` | nullable | Historical birth city (`birth.place.city.en`). |
+| `birth_country` | `string` | nullable | Historical birth country at time of birth. |
+| `birth_country_now` | `string` | nullable | Modern-day country corresponding to birthplace. |
+| `birth_continent` | `string` | nullable | Continent of birthplace. |
+| `death_date_raw` | `string` | nullable | Raw API death date string. |
+| `death_year` | `Int64` | nullable | Extracted 4-digit death year. |
+| `death_date` | `datetime64` | nullable | Parsed exact death date (`NaT` if living, partial, or organization). |
+| `death_city` | `string` | nullable | City of death. |
+| `death_country` | `string` | nullable | Historical country of death. |
+| `death_country_now` | `string` | nullable | Modern-day country of death. |
+| `founded_year` | `Int64` | nullable | Founding year for organizations (`NA` for individuals). |
+| `founded_country` | `string` | nullable | Historical founding country for organizations. |
+| `founded_country_now` | `string` | nullable | Modern-day founding country for organizations. |
 
-### 3. Laureate-Level Variables
+---
 
-| Variable | Description | Expected Type |
-|---|---|---|
-| laureate_id | Unique identifier for an individual or organisational laureate | String |
-| laureate_name | Full name of the laureate or organisation | String |
-| gender | Gender classification supplied by the source, where available | String |
-| birth_date | Date of birth | Date |
-| birth_year | Extracted year of birth | Integer |
-| birth_city | City of birth | String |
-| birth_country | Country of birth as originally recorded | String |
-| death_date | Date of death, where available | Date |
-| death_city | City of death, where available | String |
-| death_country | Country of death, where available | String |
-| laureate_type | Individual or organisation | String |
+### 3. `laureate_awards.parquet` (1,036 rows, 14 columns)
+Bridge table: one row per laureate-prize recognition (handles multi-prize laureates such as Marie Curie, John Bardeen, Linus Pauling, Frederick Sanger, Karl Barry Sharpless, ICRC, and UNHCR).
 
-### 4. Laureate-Award Variables
+| Column | Type | Key / Nullability | Description |
+| :--- | :--- | :--- | :--- |
+| `laureate_award_id` | `string` | **PK**, non-null | Composite key: `{laureate_id}_{prize_id}`. |
+| `laureate_id` | `string` | **FK**, non-null | References `laureates.laureate_id`. |
+| `prize_id` | `string` | **FK**, non-null | References `prizes.prize_id`. |
+| `award_year` | `Int64` | non-null | Year of the award. |
+| `award_decade` | `Int64` | non-null | Floor decade of the award. |
+| `category` | `string` | non-null | Prize category. |
+| `portion` | `string` | nullable | Share of the prize (`"1"`, `"1/2"`, `"1/3"`, `"1/4"`). |
+| `prize_status` | `string` | nullable | Award status (e.g., `"received"`, `"declined"`). |
+| `motivation` | `string` | nullable | Laureate-specific prize motivation. |
+| `age_at_award` | `Int64` | nullable | `award_year - birth_year` for individuals (`NA` for organizations or missing birth years). |
+| `recognition_country_now` | `string` | nullable | Primary modern country where the laureate was recognised at award time. |
+| `recognition_country_source` | `string` | non-null | Provenance of `recognition_country_now`: `"affiliation"`, `"residence"`, or `"missing"`. |
+| `recognition_country_count` | `Int64` | non-null | Count of distinct modern countries listed in the chosen source (`0` if missing). |
+| `is_migrant_laureate` | `boolean` | nullable | `True` if `birth_country_now != recognition_country_now` for individuals with both values present; `NA` otherwise. |
 
-| Variable | Description | Expected Type |
-|---|---|---|
-| laureate_award_id | Internal identifier for a laureate-award relationship | String |
-| laureate_id | Identifier connecting the record to a laureate | String |
-| prize_id | Identifier connecting the record to a prize | String |
-| award_year | Year of the associated award | Integer |
-| category | Category of the associated award | String |
-| motivation | Individual award motivation, where available | String |
-| prize_share | Recipient's share of the award | String |
+---
 
-### 5. Institutional Affiliation Variables
+### 4. `affiliations.parquet` (856 rows, 9 columns)
+One row per institutional affiliation associated with a laureate-award recognition.
 
-| Variable | Description | Expected Type |
-|---|---|---|
-| affiliation_id | Internal identifier for an affiliation record | String |
-| laureate_id | Associated laureate | String |
-| prize_id | Associated prize | String |
-| institution_name | Name of the affiliated institution | String |
-| institution_city | City of the institution | String |
-| institution_country | Country of the institution | String |
-| affiliation_type | Classification of affiliation, if available or derived | String |
-
-### 6. Derived Analytical Variables
-
-These variables will be calculated during data processing rather than assumed to exist in the original API.
-
-| Variable | Description | Calculation |
-|---|---|---|
-| age_at_award | Laureate's age when receiving the award | Award date minus birth date |
-| birth_continent | Continent associated with birthplace | Geographic mapping |
-| affiliation_continent | Continent associated with institutional affiliation | Geographic mapping |
-| birth_modern_country | Modern geographical equivalent of historical birthplace, where reliably mapped | Historical country mapping |
-| award_decade | Decade in which the prize was awarded | Derived from award year |
-| is_female | Indicator used for a clearly defined female-representation calculation | Derived from source classification |
-
-### 7. Data Quality Considerations
-
-The dataset may contain:
-
-- Missing birth and death information.
-- Missing institutional affiliations.
-- Historical country names.
-- Multiple institutional affiliations.
-- Multiple awards associated with one laureate.
-- Shared prizes.
-- Organisational laureates.
-- Variations in country and institution naming conventions.
-
-Missing values must not automatically be replaced with guessed information.
-
-### 8. Data Dictionary Maintenance
-
-For each new variable introduced, document:
-
-1. Variable name.
-2. Original source field.
-3. Definition.
-4. Data type.
-5. Whether it is original or derived.
-6. Transformation applied.
-7. Missing-value handling.
-8. Research questions it supports.
-
-The final dictionary must reflect the actual processed dataset, not merely the initial expectations.
+| Column | Type | Key / Nullability | Description |
+| :--- | :--- | :--- | :--- |
+| `affiliation_id` | `string` | **PK**, non-null | Composite key: `{laureate_award_id}_{index}`. |
+| `laureate_award_id` | `string` | **FK**, non-null | References `laureate_awards.laureate_award_id`. |
+| `laureate_id` | `string` | **FK**, non-null | References `laureates.laureate_id`. |
+| `prize_id` | `string` | **FK**, non-null | References `prizes.prize_id`. |
+| `institution_name` | `string` | nullable | Affiliated institution name (`name.en`). |
+| `institution_city` | `string` | nullable | City of the affiliated institution. |
+| `institution_country` | `string` | nullable | Historical country of the institution. |
+| `institution_country_now` | `string` | nullable | Modern-day country of the institution. |
+| `institution_continent` | `string` | nullable | Continent of the institution. |

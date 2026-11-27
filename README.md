@@ -1,4 +1,5 @@
 # The Geography of Recognition: Nobel Prize Analytics (1901–Present)
+**Live Interactive Dashboard:** https://nobel-geography-of-recognition.streamlit.app
 
 An interactive, multi-page data journalism and analytics dashboard examining over a century of Nobel Prize recognitions (1901–Present) across spatial, demographic, longitudinal, institutional, and linguistic dimensions.
 

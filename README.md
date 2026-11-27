@@ -35,6 +35,14 @@ The dashboard is structured around five research modules connected via global si
    * **Historical Era Vocabulary Shifts** comparing top weighted terms across three eras: *Classical & Atomic Foundations (1901–1945)*, *Cold War & Molecular Revolution (1946–1989)*, and *Genomics, Quantum & Global Era (1990–Present)*.
    * Unsupervised **Non-Negative Matrix Factorization (NMF)** topic clustering and an interactive full-text citation keyword explorer.
 
+   ## Summary of Key Findings
+
+* **Geographic Concentration:** The top 5 host nations capture **74.8%** of individual recognitions, led by the **United States (44.3%)**.
+* **Talent Mobility:** **29.6%** (**292 laureates**) were recognised outside their modern birth country, demonstrating strong institutional brain gain toward North America and Western Europe.
+* **Demographic & Team Shifts:** Median recognition age is **61 years** (spanning ages **17** to **97**), while solo awards (**57.1%** historically) have largely given way to multi-laureate collaborations in modern science.
+
+For the full pillar-by-pillar analysis and methodology notes, see **[FINDINGS.md](FINDINGS.md)**.
+
 ---
 
 ## Project Architecture
